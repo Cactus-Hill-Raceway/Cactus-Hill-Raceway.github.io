@@ -13,6 +13,33 @@
 
     <!-- CSV Parser -->
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+    <style>
+        .season-selector {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin: 30px auto 15px;
+        }
+
+        .season-selector label {
+            font-weight: 600;
+        }
+
+        .season-selector select {
+            font-family: 'Poppins', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            padding: 10px 25px;
+            border: 2px solid #254b36;
+            border-radius: 8px;
+            background-color: white;
+            color: #254b36;
+            cursor: pointer;
+        }
+    </style>
+
 </head>
 
 <body>
@@ -34,7 +61,18 @@
     <a href="rules.html">Rules</a>
 </nav>
 
+
+<!-- Season Selector -->
+<div class="season-selector">
+
+    <label for="season-select">Select Season:</label>
+
+    <select id="season-select" disabled></select>
+
+</div>
+
 <p class="updated">Loading race data...</p>
+
 
 <!-- =================================================== -->
 <!-- POINTS STANDINGS                                    -->
@@ -42,7 +80,7 @@
 
 <div class="table-container">
 
-    <h2 style="text-align:center; margin-top:0;">
+    <h2 id="standings-title" style="text-align:center; margin-top:0;">
         Season Points Standings
     </h2>
 
@@ -70,7 +108,7 @@
 
 <div class="table-container" style="margin-top:35px;">
 
-    <h2 style="text-align:center; margin-top:0;">
+    <h2 id="stats-title" style="text-align:center; margin-top:0;">
         Season Race Stats
     </h2>
 
@@ -98,20 +136,27 @@
 /*
 =========================================================
 CACTUS HILL RACEWAY
-AUTOMATIC STANDINGS SYSTEM
+MULTI-SEASON AUTOMATIC STANDINGS
 =========================================================
 */
 
 
 // ======================================================
-// ACTIVE SEASON
+// SEASON SETTINGS
 // ======================================================
 
-const ACTIVE_SEASON = 2026;
+const FIRST_SEASON = 2026;
+
+const CURRENT_YEAR = Number(
+    new Intl.DateTimeFormat("en-US", {
+        year: "numeric",
+        timeZone: "America/Denver"
+    }).format(new Date())
+);
 
 
 // ======================================================
-// POINT VALUES
+// POINTS SETTINGS
 // ======================================================
 
 const SEMI_POINTS = 10;
@@ -123,20 +168,92 @@ const WIN_POINTS = 20;
 // GOOGLE SHEET URLS
 // ======================================================
 
-// New races submitted through Google Form
+// All race submissions
 
 const RACE_DATA_URL =
 "https://docs.google.com/spreadsheets/d/e/2PACX-1vTno2jm6fy4iROcsMtCt66-7AB8zP_xyMthboS718T6Yq_FlnCg9IJO1P1KX0auZhdsjF2VFP0Ypo4H/pub?gid=118158032&single=true&output=csv";
 
 
-// 2026 totals from BEFORE switching to Google Forms
+// Historical 2026 statistics
 
 const STARTING_TOTALS_URL =
 "https://docs.google.com/spreadsheets/d/e/2PACX-1vTno2jm6fy4iROcsMtCt66-7AB8zP_xyMthboS718T6Yq_FlnCg9IJO1P1KX0auZhdsjF2VFP0Ypo4H/pub?gid=1110429940&single=true&output=csv";
 
 
+// Master driver list
+
+const DRIVERS_URL =
+"https://docs.google.com/spreadsheets/d/e/2PACX-1vTno2jm6fy4iROcsMtCt66-7AB8zP_xyMthboS718T6Yq_FlnCg9IJO1P1KX0auZhdsjF2VFP0Ypo4H/pub?gid=1349019049&single=true&output=csv";
+
+
 // ======================================================
-// SPLIT GOOGLE FORM CHECKBOX RESPONSES
+// STORE SPREADSHEET DATA
+// ======================================================
+
+let startingTotals = [];
+let raceResponses = [];
+let masterDrivers = [];
+
+
+// ======================================================
+// LOAD CSV
+// ======================================================
+
+function loadCSV(url, requiredHeaders) {
+
+    return new Promise((resolve, reject) => {
+
+        Papa.parse(url, {
+
+            download: true,
+            header: true,
+            skipEmptyLines: "greedy",
+
+            transformHeader: header => header.trim(),
+
+            complete: function(results) {
+
+                const headers = results.meta.fields || [];
+
+                const missingHeaders = requiredHeaders.filter(
+                    header => !headers.includes(header)
+                );
+
+                if (missingHeaders.length > 0) {
+
+                    reject(new Error(
+                        "Missing columns: " +
+                        missingHeaders.join(", ")
+                    ));
+
+                    return;
+                }
+
+                if (results.errors.length > 0) {
+
+                    reject(new Error("Unable to parse CSV data."));
+
+                    return;
+                }
+
+                resolve(results.data);
+            },
+
+            error: function(error) {
+
+                reject(error);
+
+            }
+
+        });
+
+    });
+
+}
+
+
+// ======================================================
+// SPLIT CHECKBOX RESPONSES
 // ======================================================
 
 function splitNames(value) {
@@ -149,6 +266,53 @@ function splitNames(value) {
         .split(",")
         .map(name => name.trim())
         .filter(name => name !== "");
+
+}
+
+
+// ======================================================
+// PARSE RACE DATE
+// Expected Google Sheet format: MM/DD/YYYY
+// ======================================================
+
+function parseRaceDate(value) {
+
+    const match = String(value || "").trim()
+        .match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+
+    if (!match) {
+        return null;
+    }
+
+    const month = Number(match[1]);
+    const day = Number(match[2]);
+    const year = Number(match[3]);
+
+    const date = new Date(year, month - 1, day);
+
+    if (
+        date.getFullYear() !== year ||
+        date.getMonth() !== month - 1 ||
+        date.getDate() !== day
+    ) {
+        return null;
+    }
+
+    return date;
+
+}
+
+
+// ======================================================
+// DETERMINE SEASON FROM RACE DATE
+// ======================================================
+
+function getRaceYear(value) {
+
+    const date = parseRaceDate(value);
+
+    return date ? date.getFullYear() : null;
+
 }
 
 
@@ -158,13 +322,17 @@ function splitNames(value) {
 
 function ensureDriver(drivers, name) {
 
+    name = String(name || "").trim();
+
     if (!name) {
-        return;
+        return null;
     }
 
-    if (!drivers[name]) {
+    const key = name.toLowerCase();
 
-        drivers[name] = {
+    if (!drivers.has(key)) {
+
+        drivers.set(key, {
 
             name: name,
             attended: 0,
@@ -173,403 +341,492 @@ function ensureDriver(drivers, name) {
             wins: 0,
             points: 0
 
-        };
+        });
 
     }
+
+    return drivers.get(key);
+
 }
 
 
 // ======================================================
-// LOAD CSV FILE
+// CREATE SEASON DROPDOWN
 // ======================================================
 
-function loadCSV(url) {
+function populateSeasonSelector() {
 
-    return new Promise((resolve, reject) => {
+    const selector =
+        document.getElementById("season-select");
 
-        Papa.parse(url, {
+    selector.innerHTML = "";
 
-            download: true,
-            header: true,
-            skipEmptyLines: true,
+    const seasons = new Set();
 
-            complete: function(results) {
-                resolve(results.data);
-            },
+    // Include every season from 2026 through the current year.
+    for (let year = FIRST_SEASON; year <= CURRENT_YEAR; year++) {
 
-            error: function(error) {
-                reject(error);
-            }
+        seasons.add(year);
 
-        });
+    }
+
+    // Include seasons found in the race data.
+    raceResponses.forEach(race => {
+
+        const year = getRaceYear(race["Race Date"]);
+
+        if (year && year >= FIRST_SEASON) {
+
+            seasons.add(year);
+
+        }
 
     });
 
+    // Newest season first.
+    const sortedSeasons =
+        [...seasons].sort((a, b) => b - a);
+
+    sortedSeasons.forEach(year => {
+
+        const option = document.createElement("option");
+
+        option.value = year;
+        option.textContent = year + " Season";
+
+        selector.appendChild(option);
+
+    });
+
+    // Default to the current calendar year.
+    selector.value = CURRENT_YEAR;
+
+    selector.disabled = false;
+
 }
 
 
 // ======================================================
-// BUILD STANDINGS
+// BUILD STANDINGS FOR SELECTED SEASON
 // ======================================================
 
-async function buildStandings() {
+function buildStandings(selectedSeason) {
 
-    try {
-
-        /*
-        --------------------------------------------------
-        LOAD BOTH GOOGLE SHEETS
-        --------------------------------------------------
-        */
-
-        const [
-            startingTotals,
-            raceResponses
-        ] = await Promise.all([
-
-            loadCSV(STARTING_TOTALS_URL),
-            loadCSV(RACE_DATA_URL)
-
-        ]);
+    const drivers = new Map();
 
 
-        const drivers = {};
+    /*
+    ------------------------------------------------------
+    ADD ACTIVE DRIVERS
 
+    Only add zero-stat active drivers to the current season.
+    Historical seasons use actual historical participants.
+    ------------------------------------------------------
+    */
 
-        /*
-        --------------------------------------------------
-        LOAD 2026 STARTING TOTALS
-        --------------------------------------------------
-        */
+    if (selectedSeason === CURRENT_YEAR) {
 
-        startingTotals.forEach(row => {
+        masterDrivers.forEach(row => {
 
-            const name =
-                (row["Racer"] || "").trim();
+            const name = (row["Racer"] || "").trim();
 
-            if (!name) {
-                return;
-            }
+            const active =
+                (row["Active"] || "").trim().toUpperCase();
 
-            ensureDriver(drivers, name);
-
-
-            drivers[name].attended =
-                Number(row["Races Attended"]) || 0;
-
-            drivers[name].semis =
-                Number(row["Semis"]) || 0;
-
-            drivers[name].second =
-                Number(row["2nd Place"]) || 0;
-
-            drivers[name].wins =
-                Number(row["Wins"]) || 0;
-
-
-            /*
-            Starting points are calculated automatically
-            from the historical stats.
-            */
-
-            drivers[name].points =
-                (drivers[name].semis * SEMI_POINTS) +
-                (drivers[name].second * SECOND_POINTS) +
-                (drivers[name].wins * WIN_POINTS);
-
-        });
-
-
-        /*
-        --------------------------------------------------
-        FILTER FORM RESPONSES TO 2026
-        --------------------------------------------------
-        */
-
-        const seasonRaces = raceResponses.filter(row => {
-
-        const raceDate = new Date(row["Race Date"]);
-
-        return raceDate.getFullYear() === ACTIVE_SEASON;
-
-        });
-
-
-        /*
-        --------------------------------------------------
-        PROCESS EVERY NEW RACE
-        --------------------------------------------------
-        */
-
-        seasonRaces.forEach(race => {
-
-            const attending =
-                splitNames(race["Racers Attending"]);
-
-            const semiFinishers =
-                splitNames(race["Semi - Final Finishers"]);
-
-            const secondPlace =
-                (race["Second Place"] || "").trim();
-
-            const winner =
-                (race["Race Winner"] || "").trim();
-
-
-            /*
-            ----------------------------------------------
-            ATTENDANCE
-            ----------------------------------------------
-            */
-
-            attending.forEach(name => {
+            if (name && active === "YES") {
 
                 ensureDriver(drivers, name);
 
-                drivers[name].attended++;
-
-            });
-
-
-            /*
-            ----------------------------------------------
-            SEMI-FINAL FINISHERS
-
-            These should ONLY be racers eliminated
-            in the semifinal round.
-            ----------------------------------------------
-            */
-
-            semiFinishers.forEach(name => {
-
-                ensureDriver(drivers, name);
-
-                drivers[name].semis++;
-
-                drivers[name].points += SEMI_POINTS;
-
-            });
-
-
-            /*
-            ----------------------------------------------
-            SECOND PLACE
-            ----------------------------------------------
-            */
-
-            if (secondPlace) {
-
-                ensureDriver(drivers, secondPlace);
-
-                drivers[secondPlace].second++;
-
-                drivers[secondPlace].points += SECOND_POINTS;
-
-            }
-
-
-            /*
-            ----------------------------------------------
-            RACE WINNER
-            ----------------------------------------------
-            */
-
-            if (winner) {
-
-                ensureDriver(drivers, winner);
-
-                drivers[winner].wins++;
-
-                drivers[winner].points += WIN_POINTS;
-
             }
 
         });
-
-
-        /*
-        --------------------------------------------------
-        CONVERT RACER OBJECT TO ARRAY
-        --------------------------------------------------
-        */
-
-        const standings =
-            Object.values(drivers);
-
-
-        /*
-        --------------------------------------------------
-        SORT POINT STANDINGS
-
-        1. Points
-        2. Wins
-        3. Second-place finishes
-        4. Semi finishes
-        5. Name
-        --------------------------------------------------
-        */
-
-        standings.sort((a, b) => {
-
-            if (b.points !== a.points) {
-                return b.points - a.points;
-            }
-
-            if (b.wins !== a.wins) {
-                return b.wins - a.wins;
-            }
-
-            if (b.second !== a.second) {
-                return b.second - a.second;
-            }
-
-            if (b.semis !== a.semis) {
-                return b.semis - a.semis;
-            }
-
-            return a.name.localeCompare(b.name);
-
-        });
-
-
-        /*
-        --------------------------------------------------
-        ASSIGN POSITIONS
-        --------------------------------------------------
-        */
-
-        standings.forEach((driver, index) => {
-
-            driver.position = index + 1;
-
-        });
-
-
-        /*
-        --------------------------------------------------
-        BUILD POINT STANDINGS TABLE
-        --------------------------------------------------
-        */
-
-        const standingsBody =
-            document.getElementById("standings-body");
-
-        standingsBody.innerHTML = "";
-
-
-        standings.forEach(driver => {
-
-            const row =
-                document.createElement("tr");
-
-            row.innerHTML = `
-
-                <td>${driver.position}</td>
-
-                <td>${driver.name}</td>
-
-                <td>${driver.points}</td>
-
-                <td>${driver.wins}</td>
-
-            `;
-
-            standingsBody.appendChild(row);
-
-        });
-
-
-        /*
-        --------------------------------------------------
-        BUILD SEASON STATS TABLE
-        --------------------------------------------------
-        */
-
-        const statsBody =
-            document.getElementById("stats-body");
-
-        statsBody.innerHTML = "";
-
-
-        /*
-        Keep the stats table in points-standing order.
-        */
-
-        standings.forEach(driver => {
-
-            const row =
-                document.createElement("tr");
-
-            row.innerHTML = `
-
-                <td>${driver.name}</td>
-
-                <td>${driver.attended}</td>
-
-                <td>${driver.semis}</td>
-
-                <td>${driver.second}</td>
-
-                <td>${driver.wins}</td>
-
-            `;
-
-            statsBody.appendChild(row);
-
-        });
-
-
-        /*
-        --------------------------------------------------
-        LAST UPDATED DATE
-        --------------------------------------------------
-        */
-
-        const updatedElement =
-            document.querySelector(".updated");
-
-
-        if (seasonRaces.length > 0) {
-
-            const latestRace =
-                seasonRaces[seasonRaces.length - 1];
-
-            if (latestRace["Race Date"]) {
-
-                updatedElement.textContent =
-                    "Last updated: " +
-                    latestRace["Race Date"];
-
-            }
-
-        }
-
-        else {
-
-            updatedElement.textContent =
-                "2026 Season Standings";
-
-        }
 
     }
 
 
     /*
     ------------------------------------------------------
-    ERROR HANDLING
+    LOAD HISTORICAL STARTING TOTALS
+
+    IMPORTANT:
+    These totals ONLY apply to the 2026 season.
     ------------------------------------------------------
     */
 
+    if (selectedSeason === 2026) {
+
+        startingTotals.forEach(row => {
+
+            const name = (row["Racer"] || "").trim();
+
+            const driver = ensureDriver(drivers, name);
+
+            if (!driver) {
+                return;
+            }
+
+            driver.attended =
+                Number(row["Races Attended"]) || 0;
+
+            driver.semis =
+                Number(row["Semis"]) || 0;
+
+            driver.second =
+                Number(row["2nd Place"]) || 0;
+
+            driver.wins =
+                Number(row["Wins"]) || 0;
+
+        });
+
+    }
+
+
+    /*
+    ------------------------------------------------------
+    FILTER RACES BY SELECTED SEASON
+    ------------------------------------------------------
+    */
+
+    const seasonRaces = raceResponses.filter(race => {
+
+        return getRaceYear(race["Race Date"]) === selectedSeason;
+
+    });
+
+
+    /*
+    ------------------------------------------------------
+    PROCESS EACH RACE
+    ------------------------------------------------------
+    */
+
+    seasonRaces.forEach(race => {
+
+        const attending =
+            splitNames(race["Racers Attending"]);
+
+        const semiFinishers =
+            splitNames(race["Semi - Final Finishers"]);
+
+        const secondPlace =
+            (race["Second Place"] || "").trim();
+
+        const winner =
+            (race["Race Winner"] || "").trim();
+
+
+        /*
+        Create a unique participant list.
+
+        This also ensures that racers who placed are
+        counted as attending, even if accidentally omitted
+        from the attendance checkbox list.
+        */
+
+        const participants = new Map();
+
+        [
+            ...attending,
+            ...semiFinishers,
+            secondPlace,
+            winner
+        ].forEach(name => {
+
+            if (name) {
+
+                participants.set(name.toLowerCase(), name);
+
+            }
+
+        });
+
+
+        // Attendance
+        participants.forEach(name => {
+
+            ensureDriver(drivers, name).attended++;
+
+        });
+
+
+        // Prevent duplicate or cumulative finishing points.
+        const winnerKey = winner.toLowerCase();
+
+        const secondKey = secondPlace.toLowerCase();
+
+        const uniqueSemis = new Map();
+
+        semiFinishers.forEach(name => {
+
+            uniqueSemis.set(name.toLowerCase(), name);
+
+        });
+
+
+        // Semi-final finishers
+        uniqueSemis.forEach((name, key) => {
+
+            if (key !== winnerKey && key !== secondKey) {
+
+                ensureDriver(drivers, name).semis++;
+
+            }
+
+        });
+
+
+        // Second place
+        if (secondPlace && secondKey !== winnerKey) {
+
+            ensureDriver(drivers, secondPlace).second++;
+
+        }
+
+
+        // Winner
+        if (winner) {
+
+            ensureDriver(drivers, winner).wins++;
+
+        }
+
+    });
+
+
+    /*
+    ------------------------------------------------------
+    CALCULATE TOTAL POINTS
+    ------------------------------------------------------
+    */
+
+    const standings = Array.from(drivers.values());
+
+    standings.forEach(driver => {
+
+        driver.points =
+            (driver.semis * SEMI_POINTS) +
+            (driver.second * SECOND_POINTS) +
+            (driver.wins * WIN_POINTS);
+
+    });
+
+
+    /*
+    ------------------------------------------------------
+    SORT STANDINGS
+    ------------------------------------------------------
+    */
+
+    standings.sort((a, b) => {
+
+        if (b.points !== a.points) {
+            return b.points - a.points;
+        }
+
+        if (b.wins !== a.wins) {
+            return b.wins - a.wins;
+        }
+
+        if (b.second !== a.second) {
+            return b.second - a.second;
+        }
+
+        if (b.semis !== a.semis) {
+            return b.semis - a.semis;
+        }
+
+        return a.name.localeCompare(b.name);
+
+    });
+
+
+    /*
+    ------------------------------------------------------
+    UPDATE TABLE HEADERS
+    ------------------------------------------------------
+    */
+
+    document.getElementById("standings-title").textContent =
+        selectedSeason + " Season Points Standings";
+
+    document.getElementById("stats-title").textContent =
+        selectedSeason + " Season Race Stats";
+
+
+    /*
+    ------------------------------------------------------
+    CLEAR EXISTING TABLES
+    ------------------------------------------------------
+    */
+
+    const standingsBody =
+        document.getElementById("standings-body");
+
+    const statsBody =
+        document.getElementById("stats-body");
+
+    standingsBody.innerHTML = "";
+    statsBody.innerHTML = "";
+
+
+    /*
+    ------------------------------------------------------
+    BUILD TABLES
+    ------------------------------------------------------
+    */
+
+    standings.forEach((driver, index) => {
+
+        addTableRow(standingsBody, [
+
+            driver.points === 0 ? "—" : index + 1,
+            driver.name,
+            driver.points,
+            driver.wins
+
+        ]);
+
+
+        addTableRow(statsBody, [
+
+            driver.name,
+            driver.attended,
+            driver.semis,
+            driver.second,
+            driver.wins
+
+        ]);
+
+    });
+
+
+    /*
+    ------------------------------------------------------
+    LAST UPDATED DATE
+    ------------------------------------------------------
+    */
+
+    const updatedElement =
+        document.querySelector(".updated");
+
+    const sortedRaces = [...seasonRaces].sort((a, b) => {
+
+        return parseRaceDate(b["Race Date"]) -
+               parseRaceDate(a["Race Date"]);
+
+    });
+
+    if (sortedRaces.length > 0) {
+
+        updatedElement.textContent =
+            "Last updated: " + sortedRaces[0]["Race Date"];
+
+    }
+
+    else if (selectedSeason === 2026) {
+
+        updatedElement.textContent =
+            "2026 Historical Season Standings";
+
+    }
+
+    else {
+
+        updatedElement.textContent =
+            "The " + selectedSeason +
+            " season has not started yet.";
+
+    }
+
+}
+
+
+// ======================================================
+// ADD TABLE ROW
+// ======================================================
+
+function addTableRow(tableBody, values) {
+
+    const row = document.createElement("tr");
+
+    values.forEach(value => {
+
+        const cell = document.createElement("td");
+
+        cell.textContent = value;
+
+        row.appendChild(cell);
+
+    });
+
+    tableBody.appendChild(row);
+
+}
+
+
+// ======================================================
+// INITIALIZE WEBSITE
+// ======================================================
+
+async function initializeWebsite() {
+
+    try {
+
+        [
+            startingTotals,
+            raceResponses,
+            masterDrivers
+        ] = await Promise.all([
+
+            loadCSV(STARTING_TOTALS_URL, [
+                "Racer",
+                "Races Attended",
+                "Semis",
+                "2nd Place",
+                "Wins"
+            ]),
+
+            loadCSV(RACE_DATA_URL, [
+                "Race Date",
+                "Racers Attending",
+                "Semi - Final Finishers",
+                "Second Place",
+                "Race Winner"
+            ]),
+
+            loadCSV(DRIVERS_URL, [
+                "Racer",
+                "Active"
+            ])
+
+        ]);
+
+
+        // Create season dropdown.
+        populateSeasonSelector();
+
+
+        // Display current season.
+        buildStandings(CURRENT_YEAR);
+
+
+        // Rebuild standings when a different season is selected.
+        document.getElementById("season-select")
+            .addEventListener("change", function() {
+
+                buildStandings(Number(this.value));
+
+            });
+
+    }
+
     catch (error) {
 
-        console.error(
-            "Unable to load race data:",
-            error
-        );
-
+        console.error("Unable to load race data:", error);
 
         document.querySelector(".updated").textContent =
-            "Unable to load race data.";
+            "Unable to load race data. Please try again later.";
 
     }
 
@@ -580,7 +837,7 @@ async function buildStandings() {
 // START WEBSITE
 // ======================================================
 
-buildStandings();
+initializeWebsite();
 
 </script>
 
