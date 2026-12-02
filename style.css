@@ -1,188 +1,217 @@
-/* GLOBAL */
+/* CACTUS HILL RACEWAY — MOTORSPORT THEME */
+:root {
+    --green: #0D3B2E;
+    --green-light: #1B5E3D;
+    --gold: #F6C85F;
+    --cream: #FAF6EF;
+    --muted: #b5c5bb;
+    --panel: #18241e;
+    --line: #34483c;
+    --shadow: 0 8px 24px rgba(0,0,0,.3);
+}
+* { box-sizing: border-box; }
 body {
     margin: 0;
+    min-height: 100vh;
     font-family: 'Inter', sans-serif;
-    background: #FAF6EF;
-    color: #1B1B1B;
+    background-color: #101713;
+    background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgba(255,255,255,.018) 4px 8px);
+    color: var(--cream);
 }
-
-
+h1, h2, h3, h4 { font-family: 'Poppins', sans-serif; font-weight: 600; }
 /* BANNER */
 .banner {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     display: flex;
     align-items: center;
-    justify-content: center;   /* <-- centers all content */
+    justify-content: center;
     gap: 25px;
-    padding: 25px 40px;
-    background: linear-gradient(to bottom, #0D3B2E, #1B5E3D);
-    color: #FAF6EF;
-    border-bottom: 6px solid #F6C85F;
-    text-align: center; /* <-- ensures text inside banner-content is centered */
+    padding: 30px 40px;
+    background: linear-gradient(115deg, #1B5E3D, #0D3B2E 48%, #101713);
+    color: var(--cream);
+    border-bottom: 5px solid var(--gold);
+    text-align: center;
 }
-
-
+.banner::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 55%;
+    z-index: -1;
+    background: conic-gradient(#fff 25%, transparent 0 50%, #fff 0 75%, transparent 0) 0 0 / 42px 42px;
+    opacity: .055;
+    transform: skewX(-18deg) scale(1.2);
+    mask-image: linear-gradient(to right, transparent, black);
+    pointer-events: none;
+}
 .banner-content h1 {
-    font-size: 48px;
+    font-size: clamp(26px, 4.5vw, 52px);
     margin: 0;
-    font-weight: 900;
+    font-weight: 700;
+    font-style: italic;
+    text-transform: uppercase;
+    letter-spacing: .035em;
+    line-height: 1.15;
+    text-shadow: 0 3px 10px #0006;
 }
-
-.banner-content h2 {
-    font-size: 24px;
-    margin: 5px 0 0 0;
-    font-weight: 500;
-}
-
-
-
-.banner-logo {
-    height: 130px;               /* larger logo */
-    filter: drop-shadow(0 0 10px white);   /* makes dark logo visible */
-}
-
-
-
-/* NAVBAR */
+.banner-content h2 { font-size: clamp(15px, 2vw, 22px); margin: 10px 0 0; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+.banner-logo { height: 130px; max-width: 30%; object-fit: contain; filter: drop-shadow(0 0 7px #ffffff88); }
+/* NAVIGATION */
 .navbar {
-    background: #0D3B2E;
-    padding: 12px;
+    background: #0b120e;
+    padding: 15px 20px;
     display: flex;
     justify-content: center;
-    gap: 40px;
-    border-bottom: 4px solid #F6C85F;
+    flex-wrap: wrap;
+    gap: clamp(16px, 5vw, 48px);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 4px 16px #0004;
 }
-
-.navbar a {
-    font-size: 20px;
-    text-decoration: none;
-    color: #FAF6EF;
-    font-weight: bold;
-}
-
-.navbar a:hover {
-    color: #F6C85F;
-}
-
-/* UPDATED TAG */
-.updated {
-    text-align: center;
-    margin: 15px 0;
-    color: #555;
-}
-
+.navbar a { position: relative; font-family: 'Poppins', sans-serif; font-size: 15px; text-decoration: none; color: var(--cream); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; padding: 5px 0; transition: color .2s; }
+.navbar a::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: var(--gold); transform: scaleX(0); transition: transform .22s ease; }
+.navbar a:hover, .navbar a:focus-visible, .navbar a[aria-current='page'] { color: var(--gold); }
+.navbar a:hover::after, .navbar a:focus-visible::after, .navbar a[aria-current='page']::after { transform: scaleX(1); }
+/* SEASON SELECTOR — overrides existing inline stylesheet */
+body .season-selector { flex-wrap: wrap; margin: 30px auto 15px; padding: 0 12px; }
+body .season-selector label { color: var(--muted); }
+body .season-selector select { background-color: var(--panel); color: var(--cream); border: 1px solid var(--gold); border-radius: 6px; color-scheme: dark; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.updated { text-align: center; margin: 15px 12px 22px; color: var(--muted); font-size: 14px; }
 /* LEADERBOARD */
-.table-container {
-    max-width: 800px;
-    margin: auto;
-    background: white;
-    padding: 25px;
-    border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    margin-bottom: 40px;
+.table-container { max-width: 900px; width: calc(100% - 32px); margin: 0 auto 40px; background: var(--panel); padding: 24px; border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 10px; box-shadow: var(--shadow); overflow-x: auto; animation: enter .45s ease both; }
+.table-container h2 { color: var(--cream); font-style: italic; text-transform: uppercase; letter-spacing: .035em; font-size: clamp(18px, 3vw, 26px); }
+.leaderboard { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.leaderboard th, .leaderboard td { font-family: 'Poppins', sans-serif; letter-spacing: .2px; text-align: center; padding: 12px 10px; }
+.leaderboard th { background: var(--green); color: var(--cream); font-size: 13px; text-transform: uppercase; border-bottom: 2px solid var(--gold); }
+.leaderboard td { border-bottom: 1px solid var(--line); }
+.leaderboard tbody tr { background: #1c2a22; transition: background .2s; }
+.leaderboard tbody tr:nth-child(even) { background: #223329; }
+.leaderboard tbody tr:hover { background: #30483a; }
+#standings-body td:nth-child(3) { font-weight: 700; color: var(--gold); font-size: 1.15em; }
+#standings-body td:first-child { font-weight: 700; font-style: italic; }
+/* Podium accents apply only to ranked drivers; JS marks these rows in a later step. */
+#standings-body tr[data-rank='1'] td:first-child { color: #F6C85F; box-shadow: inset 4px 0 #F6C85F; }
+#standings-body tr[data-rank='2'] td:first-child { color: #d3d9df; box-shadow: inset 4px 0 #d3d9df; }
+#standings-body tr[data-rank='3'] td:first-child { color: #e1a77e; box-shadow: inset 4px 0 #e1a77e; }
+/* RESULTS */
+.results-section { max-width: 1100px; margin: 0 auto; padding: 25px 20px 10px; animation: enter .45s ease both; }
+.results-year { display: flex; align-items: center; justify-content: center; gap: 18px; font-family: 'Poppins', sans-serif; text-align: center; margin: 15px 0 20px; font-size: 34px; font-style: italic; color: var(--gold); }
+.results-year::before, .results-year::after { content: ''; flex: 1; max-width: 260px; height: 2px; background: linear-gradient(90deg, transparent, var(--gold)); }
+.results-year::after { transform: rotate(180deg); }
+.gallery { display: grid; max-width: 1000px; margin: auto; padding: 15px 0 25px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 22px; }
+.gallery-item { min-width: 0; background: var(--panel); padding: 12px; border: 1px solid var(--line); border-bottom: 3px solid var(--green-light); border-radius: 10px; box-shadow: var(--shadow); text-align: center; transition: transform .22s ease, border-color .22s, box-shadow .22s; }
+@media (hover: hover) { .gallery-item:hover { transform: translateY(-5px); border-color: var(--gold); box-shadow: 0 12px 30px #0007; } }
+.gallery-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #0b120e; border-radius: 6px; margin-bottom: 8px; display: block; }
+.gallery-item p { margin: 8px 0; }
+.winner-name { font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 17px; color: var(--cream); }
+.race-stats { color: var(--gold); font-size: 14px; font-weight: 600; }
+.champion-wrap { display: flex; justify-content: center; margin: 10px 0 30px; }
+.champion-card { width: min(480px, 95%); border: 2px solid var(--gold); box-shadow: 0 0 24px #f6c85f20, var(--shadow); }
+.champion-card img { width: 100%; height: auto; aspect-ratio: auto; display: block; }
+.champion-card p { color: var(--gold); font-family: 'Poppins', sans-serif; font-size: 19px; }
+/* RULES */
+.rules-box { max-width: 760px; width: calc(100% - 32px); margin: 30px auto; padding: 25px; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 10px; box-shadow: var(--shadow); line-height: 1.7; }
+.rules-box h2 { color: var(--gold); }
+.rules-box a { color: var(--gold); }
+.section-separator { max-width: 900px; width: calc(100% - 32px); margin: 40px auto 30px; background: linear-gradient(110deg, var(--green-light), var(--green)); color: var(--cream); padding: 15px 20px; border-radius: 6px; border-left: 4px solid var(--gold); text-align: center; box-shadow: var(--shadow); }
+@keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+/* MOBILE */
+@media (max-width: 600px) {
+    .banner { flex-direction: column; gap: 10px; padding: 20px 12px; }
+    .banner-logo { height: 85px; max-width: 50%; }
+    .navbar { gap: 18px; padding: 10px 8px; }
+    .navbar a { font-size: 12px; }
+    .table-container { width: calc(100% - 20px); padding: 12px 8px; }
+    .leaderboard th, .leaderboard td { padding: 10px 5px; font-size: 12px; letter-spacing: 0; }
+    .leaderboard th { font-size: 10px; }
+    .results-section { padding: 18px 12px 8px; }
+    .gallery { gap: 14px; }
+    .rules-box { padding: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .gallery-item:hover { transform: none; }
 }
 
-.leaderboard {
-    width: 100%;
-    border-collapse: collapse;
+/* =========================================
+   VISUAL REFINEMENTS
+========================================= */
+
+/* More compact banner */
+.banner {
+    padding: 25px 40px;
+    gap: 30px;
 }
 
-.leaderboard th,
-.leaderboard td {
-    font-family: 'Poppins', sans-serif;
-    letter-spacing: 0.3px;
-    text-align: center;
+/* Improve logo visibility */
+.banner-logo {
+    height: 110px;
+    filter: brightness(0) invert(1);
+    opacity: 0.95;
 }
 
-
-.leaderboard tbody tr:nth-child(even) {
-    background: #FFF3D9;
+/* Reduce background texture intensity */
+body {
+    background-color: #101713;
+    background-image: repeating-linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.015) 0px,
+        rgba(255, 255, 255, 0.015) 4px,
+        transparent 4px,
+        transparent 8px
+    );
 }
 
-/* GALLERY */
-.gallery {
-    display: grid;
-    max-width: 900px;
-    margin: auto;
-    padding: 20px;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 20px;
+/* More compact navigation */
+.navbar {
+    padding: 16px;
 }
 
-.gallery-item {
-    background: white;
-    padding: 15px;
-    border-radius: 10px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    text-align: center;
-}
-
-.gallery-item img {
-    width: 100%;
-    border-radius: 8px;
-    margin-bottom: 10px;
-}
-
-/* RULES BOX */
-.rules-box {
-    max-width: 700px;
-    margin: auto;
-    padding: 25px;
-    background: white;
-    border-radius: 10px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-}
-
-.rules-box h2 {
-    color: #0D3B2E;
-}
-
-h1, h2, h3, h4 {
-    font-family: 'Poppins', sans-serif;
-    font-weight: 600;
-}
-
-.section-separator {
-    max-width: 900px;
-    margin: 40px auto 30px; /* adds spacing above and below */
-    background: #0D3B2E;
-    color: #FAF6EF;
-    padding: 15px 20px;
-    border-radius: 999px;
-    text-align: center; /* THIS centers the text */
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-}
-
+/* Reduce spacing around year headings */
 .results-section {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 20px 20px 10px;
+    padding-top: 20px;
 }
 
 .results-year {
-    font-family: 'Poppins', sans-serif;
-    text-align: center;
-    margin: 10px 0 18px;
-    font-size: 28px;
+    margin: 10px 0 20px;
 }
 
-.champion-wrap {
-    display: flex;
-    justify-content: center;
-    margin: 10px 0 30px;
+/* Improve gallery proportions */
+.gallery {
+    max-width: 1100px;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 22px;
 }
 
-/* Makes only the champions card bigger */
-.champion-card {
-    width: min(480px, 95%);
-}
-
-.champion-card img {
+/* Portrait-oriented winner photos */
+.gallery-item:not(.champion-card) img {
     width: 100%;
     height: auto;
-    display: block;
+    aspect-ratio: 3 / 4;
+    object-fit: contain;
+    background: transparent;
 }
 
+/* Mobile adjustments */
+@media (max-width: 600px) {
+    .banner {
+        padding: 20px 15px;
+        gap: 15px;
+    }
 
+    .banner-logo {
+        height: 80px;
+    }
 
+    .gallery {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        padding: 10px;
+    }
 
-
+    .gallery-item {
+        padding: 10px;
+    }
+}
