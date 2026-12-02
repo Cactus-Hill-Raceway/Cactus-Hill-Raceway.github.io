@@ -12,6 +12,8 @@
 
     <!-- CSV Parser -->
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+    <link rel="icon" type="image/png" href="images/logo.PNG">
 </head>
 
 <body>
@@ -280,9 +282,9 @@
 const RACE_DATA_URL =
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vTno2jm6fy4iROcsMtCt66-7AB8zP_xyMthboS718T6Yq_FlnCg9IJO1P1KX0auZhdsjF2VFP0Ypo4H/pub?gid=118158032&single=true&output=csv";
 
-// const CURRENT_YEAR = Number(new Intl.DateTimeFormat("en-US", {
-//     year: "numeric", timeZone: "America/Denver"
-// }).format(new Date()));
+const CURRENT_YEAR = Number(new Intl.DateTimeFormat("en-US", {
+    year: "numeric", timeZone: "America/Denver"
+}).format(new Date()));
 
 const FIRST_SEASON = 2026;
 const sections = new Map();
